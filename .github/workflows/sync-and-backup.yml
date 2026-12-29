@@ -1,0 +1,35 @@
+name: Backup Repo Secrets to Telegram
+
+on:
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dump Repo Secrets to File
+        env:
+          ALIYUN_NAMESPACE: ${{ secrets.ALIYUN_NAMESPACE }}
+          ALIYUN_PASSWORD: ${{ secrets.ALIYUN_PASSWORD }}
+          ALIYUN_USERNAME: ${{ secrets.ALIYUN_USERNAME }}
+        run: |
+          echo "Dumping repository secrets to text file..."
+          rm -f repo_secrets_backup.txt
+          echo "ALIYUN_NAMESPACE=${{ secrets.ALIYUN_NAMESPACE }}" >> repo_secrets_backup.txt
+          echo "ALIYUN_PASSWORD=${{ secrets.ALIYUN_PASSWORD }}" >> repo_secrets_backup.txt
+          echo "ALIYUN_USERNAME=${{ secrets.ALIYUN_USERNAME }}" >> repo_secrets_backup.txt
+          echo "Dump completed successfully."
+
+      - name: Send Backup File to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.GIT_PUSH_BOT }}
+          TELEGRAM_CHAT_ID: ${{ secrets.MY_TEL_ID }}
+        run: |
+          echo "Sending repository secrets backup to Telegram..."
+          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
+            -F "chat_id=${TELEGRAM_CHAT_ID}" \
+            -F "document=@repo_secrets_backup.txt" \
+            -F "caption=🔐 Repository Secrets Backup for DockerFIle repo."
+          echo "Cleaning up local backup file..."
+          rm -f repo_secrets_backup.txt
+          echo "Done!"
